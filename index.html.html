@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mesa & Caixa — Gestão Gastronômica</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --s-bg:#080604;
+  --m-bg:#110E07;
+  --c-bg:#1D1709;
+  --c-hover:#251E0C;
+  --acc:#E8940E;
+  --acc-s:rgba(232,148,14,.12);
+  --t1:#ECD5A5;
+  --t2:#8A6535;
+  --t3:#50391A;
+  --br:#342618;
+  --brs:#221A0E;
+  --ok:#5BA373;
+  --ok-bg:rgba(91,163,115,.12);
+  --warn:#DBA040;
+  --warn-bg:rgba(219,160,64,.12);
+  --err:#D05858;
+  --err-bg:rgba(208,88,88,.12);
+  --info:#5090C8;
+  --info-bg:rgba(80,144,200,.12);
+  --r:10px;--rs:6px;
+  --mob-nav-h:62px
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--m-bg);color:var(--t1);display:flex;font-size:14px;line-height:1.5}
+
+/* ── SIDEBAR (desktop) ── */
+#sidebar{width:220px;flex-shrink:0;background:var(--s-bg);border-right:1px solid var(--br);display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.logo{padding:22px 20px 18px;border-bottom:1px solid var(--brs)}
+.logo h1{font-family:'Fraunces',Georgia,serif;font-size:21px;font-weight:600;color:var(--acc);letter-spacing:-.3px;margin-bottom:2px}
+.logo span{font-size:10.5px;color:var(--t3);text-transform:uppercase;letter-spacing:1px}
+.nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--rs);cursor:pointer;color:var(--t2);transition:all .15s;border:none;background:none;text-align:left;width:100%;font-size:13.5px;font-family:inherit}
+.nav-item:hover{background:var(--c-bg);color:var(--t1)}
+.nav-item.active{background:var(--acc-s);color:var(--acc)}
+.nav-item svg{width:15px;height:15px;flex-shrink:0}
+.nav-sep{height:1px;background:var(--brs);margin:6px 10px}
+.sidebar-bottom{padding:14px;border-top:1px solid var(--brs);flex-shrink:0}
+.store-info{display:flex;align-items:center;gap:10px}
+.store-avatar{width:34px;height:34px;border-radius:8px;background:var(--acc-s);border:1px solid rgba(232,148,14,.3);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--acc);font-family:'Fraunces',serif;font-weight:600;flex-shrink:0}
+.store-name{font-size:13px;font-weight:600;color:var(--t1)}
+.store-sub{font-size:11px;color:var(--t3)}
+
+/* ── BOTTOM NAV (mobile only, hidden on desktop) ── */
+#bottom-nav{display:none}
+
+/* ── MAIN ── */
+#main-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#topbar{height:57px;padding:0 16px 0 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--br);background:var(--m-bg);flex-shrink:0;gap:10px}
+#topbar h2{font-family:'Fraunces',serif;font-size:19px;font-weight:600;color:var(--t1);white-space:nowrap}
+#topbar-action{flex-shrink:0}
+#main-content{flex:1;overflow-y:auto;padding:20px}
+#main-content::-webkit-scrollbar{width:4px}
+#main-content::-webkit-scrollbar-track{background:transparent}
+#main-content::-webkit-scrollbar-thumb{background:var(--br);border-radius:2px}
+
+/* ── CARDS & GRIDS ── */
+.card{background:var(--c-bg);border:1px solid var(--br);border-radius:var(--r);padding:20px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--c-bg);border:1px solid var(--br);border-radius:var(--r);padding:14px}
+.kpi-label{font-size:10.5px;color:var(--t2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px}
+.kpi-value{font-size:22px;font-weight:600;font-family:'Fraunces',serif;color:var(--t1);line-height:1.1}
+.kpi-value.pos{color:var(--ok)}.kpi-value.neg{color:var(--err)}.kpi-value.warn{color:var(--warn)}
+.kpi-sub{font-size:11px;color:var(--t3);margin-top:5px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mb14{margin-bottom:14px}
+
+/* ── SECTION HEADER ── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px}
+.section-title{font-size:11px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.8px}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--rs);border:none;cursor:pointer;font-size:13px;font-weight:500;font-family:inherit;transition:all .15s;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.btn-primary{background:var(--acc);color:#0A0700}
+.btn-primary:active{background:#C07800}
+.btn-primary:disabled{opacity:.4;cursor:default}
+.btn-ghost{background:transparent;color:var(--t2);border:1px solid var(--br)}
+.btn-ghost:active{background:var(--c-hover);color:var(--t1)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-icon{padding:8px;border-radius:var(--rs);background:transparent;border:1px solid var(--br);color:var(--t2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s;-webkit-tap-highlight-color:transparent;min-width:36px;min-height:36px}
+.btn-icon:active{background:var(--c-hover);color:var(--err)}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;min-width:420px}
+th{font-size:10.5px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.7px;padding:10px 12px;text-align:left;border-bottom:1px solid var(--br)}
+td{padding:11px 12px;border-bottom:1px solid var(--brs);font-size:13px;color:var(--t1)}
+tr:last-child td{border-bottom:none}
+.tag{display:inline-flex;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.tag-ok{background:var(--ok-bg);color:var(--ok)}
+.tag-warn{background:var(--warn-bg);color:var(--warn)}
+.tag-err{background:var(--err-bg);color:var(--err)}
+.tag-info{background:var(--info-bg);color:var(--info)}
+
+/* ── STOCK BAR ── */
+.stock-bar{height:4px;border-radius:2px;background:var(--brs);overflow:hidden;min-width:60px}
+.stock-fill{height:100%;border-radius:2px;transition:width .3s}
+
+/* ── MODAL ── */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-end;justify-content:center;z-index:200}
+#overlay.open{display:flex}
+.modal{background:var(--c-bg);border:1px solid var(--br);border-radius:var(--r) var(--r) 0 0;width:100%;max-height:92vh;overflow-y:auto}
+.modal-head{padding:18px 20px 14px;border-bottom:1px solid var(--brs);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--c-bg);z-index:1}
+.modal-head h3{font-family:'Fraunces',serif;font-size:17px;font-weight:600}
+.modal-body{padding:18px 20px}
+.modal-foot{padding:14px 20px;border-top:1px solid var(--brs);display:flex;justify-content:flex-end;gap:8px}
+
+/* ── FORM ── */
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:12px;color:var(--t2);margin-bottom:6px;font-weight:500}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:11px 12px;background:var(--m-bg);border:1px solid var(--br);border-radius:var(--rs);color:var(--t1);font-size:16px;font-family:inherit;outline:none;transition:border-color .15s;-webkit-appearance:none}
+.form-row input:focus,.form-row select:focus{border-color:var(--acc)}
+.form-row select option{background:var(--c-bg);color:var(--t1)}
+.form-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ── ALERT ── */
+.alert{display:flex;gap:10px;padding:11px 14px;border-radius:var(--rs);margin-bottom:8px;align-items:flex-start;border:1px solid rgba(219,160,64,.25);background:var(--warn-bg)}
+.alert-text{font-size:13px;color:var(--warn)}
+
+/* ── MISC ── */
+.empty{text-align:center;padding:40px 20px;color:var(--t3)}
+.empty-icon{font-size:32px;margin-bottom:12px;opacity:.5}
+.empty-text{font-size:13px}
+.amt-pos{color:var(--ok)}.amt-neg{color:var(--err)}
+.chart-wrap{position:relative;height:180px}
+.tx-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--brs)}
+.tx-item:last-child{border-bottom:none}
+.tx-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tx-meta{flex:1;min-width:0}
+.tx-desc{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-cat{font-size:11px;color:var(--t3)}
+.tx-amt{font-size:14px;font-weight:600;white-space:nowrap}
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.menu-card{background:var(--m-bg);border:1px solid var(--br);border-radius:var(--rs);padding:12px;cursor:pointer;transition:all .15s;text-align:center;-webkit-tap-highlight-color:transparent}
+.menu-card:active{border-color:rgba(232,148,14,.5);background:var(--acc-s)}
+.menu-card.selected{border-color:var(--acc);background:var(--acc-s)}
+.menu-card .mc-cat{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.menu-card .mc-name{font-size:13px;font-weight:500;margin-bottom:4px;color:var(--t1)}
+.menu-card .mc-price{font-size:13px;color:var(--acc);font-weight:600}
+.qty-ctrl{display:flex;align-items:center;gap:6px}
+.qty-btn{width:32px;height:32px;border-radius:6px;background:var(--c-hover);border:1px solid var(--br);color:var(--t1);cursor:pointer;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;transition:background .1s;-webkit-tap-highlight-color:transparent;flex-shrink:0}
+.qty-btn:active{background:var(--br)}
+.order-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--brs)}
+.order-item:last-child{border-bottom:none}
+.order-name{flex:1;font-size:13px}
+.order-price{font-size:13px;font-weight:600;color:var(--acc);min-width:72px;text-align:right}
+
+select::-webkit-scrollbar{width:4px}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.3)}
+
+/* ══════════════════════════════════════════
+   MOBILE  (≤ 700px)
+══════════════════════════════════════════ */
+@media(max-width:700px){
+  /* hide desktop sidebar */
+  #sidebar{display:none}
+
+  /* bottom nav bar */
+  #bottom-nav{
+    display:flex;position:fixed;bottom:0;left:0;right:0;
+    height:var(--mob-nav-h);background:var(--s-bg);
+    border-top:1px solid var(--br);z-index:150;
+    align-items:stretch
+  }
+  .bnav-item{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:4px;border:none;background:none;color:var(--t3);cursor:pointer;
+    font-size:9.5px;font-family:inherit;font-weight:500;padding:6px 2px;
+    -webkit-tap-highlight-color:transparent;transition:color .15s
+  }
+  .bnav-item svg{width:20px;height:20px}
+  .bnav-item.active{color:var(--acc)}
+  .bnav-item.active svg{stroke:var(--acc)}
+
+  /* main layout adjustments */
+  #main-wrap{padding-bottom:var(--mob-nav-h)}
+  #topbar{height:52px;padding:0 14px}
+  #topbar h2{font-size:17px}
+  #main-content{padding:14px}
+
+  /* grids collapse */
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .grid-2,.grid-3{grid-template-columns:1fr}
+  .form-2col{grid-template-columns:1fr}
+  .menu-grid{grid-template-columns:repeat(2,1fr)}
+
+  /* cards */
+  .card{padding:14px}
+  .kpi{padding:12px}
+  .kpi-value{font-size:19px}
+
+  /* modal slides up from bottom, full width */
+  #overlay{align-items:flex-end}
+  .modal{border-radius:16px 16px 0 0;max-height:88vh;width:100%}
+  .modal-foot{flex-direction:column-reverse}
+  .modal-foot .btn{width:100%;justify-content:center;padding:13px}
+
+  /* topbar action button — icon only on very small screens */
+  #topbar-action .btn span{display:none}
+
+  /* table: hide less important columns on mobile */
+  .hide-mob{display:none}
+
+  /* PDV: stack menu + cart vertically */
+  #pdv-wrap{display:flex;flex-direction:column;gap:12px}
+  #pdv-cart{position:static !important}
+
+  /* touch targets */
+  .btn-icon{min-width:40px;min-height:40px}
+}
+
+/* ── TABLET (701–1024px) ── */
+@media(min-width:701px) and (max-width:1024px){
+  #sidebar{width:64px}
+  .logo,.nav-item span,.nav-sep,.sidebar-bottom{display:none}
+  .nav{padding:12px 8px}
+  .nav-item{justify-content:center;padding:10px}
+  .nav-item svg{width:18px;height:18px}
+  .nav-item.active{background:var(--acc-s)}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-2{grid-template-columns:1fr}
+}
+
+/* ── MODAL on desktop ── */
+@media(min-width:701px){
+  #overlay{align-items:center}
+  .modal{border-radius:var(--r);width:480px;max-width:92vw}
+  .modal-head{padding:20px 24px 16px}
+  .modal-body{padding:20px 24px}
+  .modal-foot{padding:16px 24px}
+  .nav-item:hover{background:var(--c-bg);color:var(--t1)}
+}
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div class="logo">
+    <h1>Mesa & Caixa</h1>
+    <span>Gestão Gastronômica</span>
+  </div>
+  <nav class="nav" id="nav">
+    <button class="nav-item" onclick="navigate('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </button>
+    <button class="nav-item" onclick="navigate('inventory')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      Inventário
+    </button>
+    <button class="nav-item" onclick="navigate('financas')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Finanças
+    </button>
+    <div class="nav-sep"></div>
+    <button class="nav-item" onclick="navigate('vendas')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      Ponto de Venda
+    </button>
+    <button class="nav-item" onclick="navigate('cardapio')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+      Cardápio
+    </button>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="store-info">
+      <div class="store-avatar">R</div>
+      <div>
+        <div class="store-name">Restaurante Demo</div>
+        <div class="store-sub">Plano Profissional</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav id="bottom-nav">
+  <button class="bnav-item" onclick="navigate('dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span>Início</span>
+  </button>
+  <button class="bnav-item" onclick="navigate('inventory')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+    <span>Estoque</span>
+  </button>
+  <button class="bnav-item" onclick="navigate('vendas')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    <span>PDV</span>
+  </button>
+  <button class="bnav-item" onclick="navigate('financas')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    <span>Finanças</span>
+  </button>
+  <button class="bnav-item" onclick="navigate('cardapio')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/></svg>
+    <span>Cardápio</span>
+  </button>
+</nav>
+
+<div id="main-wrap">
+  <div id="topbar">
+    <h2 id="page-title">Dashboard</h2>
+    <div id="topbar-action"></div>
+  </div>
+  <div id="main-content"></div>
+</div>
+
+<div id="overlay" onclick="overlayClick(event)">
+  <div class="modal" id="modal-box"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════ STATE ═══════════════════════════════════════
+
+const TODAY = new Date().toISOString().slice(0,10);
+const MONTH = TODAY.slice(0,7);
+
+let S = {
+  page: 'dashboard',
+  inventory: [
+    {id:1, name:'Frango (peito)', category:'Proteínas', qty:8.5, unit:'kg', min:5, cost:18.90},
+    {id:2, name:'Arroz branco', category:'Grãos', qty:25, unit:'kg', min:10, cost:4.50},
+    {id:3, name:'Feijão carioca', category:'Grãos', qty:4, unit:'kg', min:8, cost:6.80},
+    {id:4, name:'Alface crespa', category:'Verduras', qty:2, unit:'maço', min:5, cost:3.50},
+    {id:5, name:'Tomate', category:'Legumes', qty:6, unit:'kg', min:4, cost:8.90},
+    {id:6, name:'Óleo de soja', category:'Óleos', qty:8, unit:'L', min:3, cost:7.20},
+    {id:7, name:'Sal refinado', category:'Temperos', qty:3, unit:'kg', min:2, cost:2.10},
+    {id:8, name:'Batata inglesa', category:'Legumes', qty:15, unit:'kg', min:8, cost:5.50},
+    {id:9, name:'Cebola', category:'Legumes', qty:7, unit:'kg', min:4, cost:4.30},
+    {id:10, name:'Alho', category:'Temperos', qty:0.8, unit:'kg', min:0.5, cost:28.00},
+  ],
+  transactions: [
+    {id:1, date:'2026-03-01', type:'receita', category:'Vendas', desc:'Vendas almoço', amount:1240},
+    {id:2, date:'2026-03-01', type:'despesa', category:'Insumos', desc:'Compra de ingredientes', amount:380},
+    {id:3, date:'2026-03-05', type:'receita', category:'Vendas', desc:'Vendas jantar', amount:890},
+    {id:4, date:'2026-03-07', type:'despesa', category:'Aluguel', desc:'Aluguel março', amount:2500},
+    {id:5, date:'2026-03-08', type:'despesa', category:'Pessoal', desc:'Salários equipe', amount:4800},
+    {id:6, date:'2026-03-10', type:'receita', category:'Vendas', desc:'Vendas fim de semana', amount:3200},
+    {id:7, date:'2026-03-12', type:'receita', category:'Delivery', desc:'Pedidos iFood/delivery', amount:680},
+    {id:8, date:'2026-03-14', type:'despesa', category:'Insumos', desc:'Compra de verduras', amount:220},
+  ],
+  menu: [
+    {id:1, name:'Prato Executivo', price:28.90, category:'Pratos'},
+    {id:2, name:'Frango Grelhado', price:35.90, category:'Pratos'},
+    {id:3, name:'Picanha na Brasa', price:58.90, category:'Pratos'},
+    {id:4, name:'Salada Caesar', price:22.90, category:'Saladas'},
+    {id:5, name:'Suco Natural', price:8.90, category:'Bebidas'},
+    {id:6, name:'Refrigerante', price:6.90, category:'Bebidas'},
+    {id:7, name:'Sobremesa do Dia', price:14.90, category:'Sobremesas'},
+    {id:8, name:'Água Mineral', price:4.90, category:'Bebidas'},
+  ],
+  nextId: {inv:11, tx:9, menu:9},
+  cart: {}
+};
+
+function save() { try { localStorage.setItem('mc_v2', JSON.stringify(S)); } catch(e) {} }
+function load() {
+  try {
+    const d = localStorage.getItem('mc_v2');
+    if (d) { const p = JSON.parse(d); Object.assign(S, p); }
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════ HELPERS ═══════════════════════════════════════
+
+function R(v) { return v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'}); }
+function fmtDate(d) { return new Date(d + 'T12:00:00').toLocaleDateString('pt-BR'); }
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function monthTotals() {
+  let rev = 0, exp = 0;
+  S.transactions.filter(t => t.date.startsWith(MONTH)).forEach(t => {
+    if (t.type === 'receita') rev += t.amount; else exp += t.amount;
+  });
+  return { rev, exp, profit: rev - exp };
+}
+function lowStock() { return S.inventory.filter(i => i.qty <= i.min); }
+
+// ═══════════════════════════════════════ NAVIGATE ═══════════════════════════════════════
+
+function navigate(page) {
+  S.page = page;
+  const titles = {dashboard:'Dashboard', inventory:'Inventário', financas:'Finanças', vendas:'Ponto de Venda', cardapio:'Cardápio'};
+  document.getElementById('page-title').textContent = titles[page] || page;
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('onclick') === `navigate('${page}')`);
+  });
+  document.querySelectorAll('.bnav-item').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('onclick') === `navigate('${page}')`);
+  });
+  if (page !== 'vendas') S.cart = {};
+  render();
+}
+
+// ═══════════════════════════════════════ RENDER ═══════════════════════════════════════
+
+function render() {
+  const el = document.getElementById('main-content');
+  const ta = document.getElementById('topbar-action');
+  el.innerHTML = ''; ta.innerHTML = '';
+  const pages = {dashboard:renderDashboard, inventory:renderInventory, financas:renderFinancas, vendas:renderVendas, cardapio:renderCardapio};
+  (pages[S.page] || renderDashboard)(el, ta);
+}
+
+// ═══════════════════════════════════════ DASHBOARD ═══════════════════════════════════════
+
+function renderDashboard(el, ta) {
+  const {rev, exp, profit} = monthTotals();
+  const low = lowStock();
+
+  // Last 7 days data
+  const days = [], dayRevs = [], dayExps = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const ds = d.toISOString().slice(0,10);
+    days.push(d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}));
+    const txs = S.transactions.filter(t => t.date === ds);
+    dayRevs.push(txs.filter(t => t.type==='receita').reduce((a,b)=>a+b.amount,0));
+    dayExps.push(txs.filter(t => t.type==='despesa').reduce((a,b)=>a+b.amount,0));
+  }
+
+  // Expenses by category for donut
+  const expByCat = {};
+  S.transactions.filter(t => t.date.startsWith(MONTH) && t.type==='despesa').forEach(t => {
+    expByCat[t.category] = (expByCat[t.category] || 0) + t.amount;
+  });
+
+  const recentTx = [...S.transactions].sort((a,b) => b.date.localeCompare(a.date)).slice(0,5);
+  const pClass = profit >= 0 ? 'pos' : 'neg';
+  const totalStockValue = S.inventory.reduce((a,i) => a + i.cost * i.qty, 0);
+
+  el.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Receita do Mês</div>
+        <div class="kpi-value pos">${R(rev)}</div>
+        <div class="kpi-sub">Março 2026</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Despesas do Mês</div>
+        <div class="kpi-value neg">${R(exp)}</div>
+        <div class="kpi-sub">Março 2026</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Resultado</div>
+        <div class="kpi-value ${pClass}">${R(profit)}</div>
+        <div class="kpi-sub">${profit >= 0 ? 'Lucro' : 'Prejuízo'} no mês</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Valor em Estoque</div>
+        <div class="kpi-value">${R(totalStockValue)}</div>
+        <div class="kpi-sub">${low.length > 0 ? `<span style="color:var(--warn)">${low.length} item(ns) crítico(s)</span>` : 'Estoque saudável'}</div>
+      </div>
+    </div>
+
+    ${low.length > 0 ? `<div class="mb14">${low.map(i => `
+      <div class="alert">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span class="alert-text">Estoque baixo: <strong>${escHtml(i.name)}</strong> — ${i.qty} ${i.unit} (mín. ${i.min})</span>
+      </div>`).join('')}</div>` : ''}
+
+    <div class="grid-2 mb14">
+      <div class="card">
+        <div class="section-header"><span class="section-title">Receita vs Despesa — 7 dias</span></div>
+        <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-header"><span class="section-title">Despesas por Categoria</span></div>
+        <div class="chart-wrap"><canvas id="donutChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <span class="section-title">Últimas Transações</span>
+        <button class="btn btn-ghost btn-sm" onclick="navigate('financas')">Ver todas →</button>
+      </div>
+      <div>
+        ${recentTx.length === 0 ? `<div class="empty"><div class="empty-text">Nenhuma transação registrada</div></div>` :
+          recentTx.map(t => `
+          <div class="tx-item">
+            <div class="tx-icon" style="background:${t.type==='receita'?'var(--ok-bg)':'var(--err-bg)'}">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${t.type==='receita'?'var(--ok)':'var(--err)'}" stroke-width="2.5">
+                ${t.type==='receita'
+                  ? '<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>'
+                  : '<polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>'}
+              </svg>
+            </div>
+            <div class="tx-meta">
+              <div class="tx-desc">${escHtml(t.desc)}</div>
+              <div class="tx-cat">${escHtml(t.category)} · ${fmtDate(t.date)}</div>
+            </div>
+            <div class="tx-amt ${t.type==='receita'?'amt-pos':'amt-neg'}">${t.type==='receita'?'+':'-'}${R(t.amount)}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+
+  // Init charts after DOM renders
+  requestAnimationFrame(() => {
+    const barCtx = document.getElementById('barChart');
+    if (barCtx) new Chart(barCtx, {
+      type:'bar',
+      data:{
+        labels: days,
+        datasets: [
+          {label:'Receita', data:dayRevs, backgroundColor:'rgba(91,163,115,.7)', borderRadius:4},
+          {label:'Despesa', data:dayExps, backgroundColor:'rgba(208,88,88,.65)', borderRadius:4}
+        ]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{labels:{color:'#8A6535', font:{size:11}, boxWidth:10, padding:12}}},
+        scales:{
+          x:{ticks:{color:'#8A6535', font:{size:10}}, grid:{color:'rgba(52,38,24,.4)'}},
+          y:{ticks:{color:'#8A6535', font:{size:10}, callback:v=>R(v)}, grid:{color:'rgba(52,38,24,.4)'}, border:{color:'transparent'}}
+        }
+      }
+    });
+
+    const doCtx = document.getElementById('donutChart');
+    if (doCtx) {
+      const cats = Object.keys(expByCat);
+      if (cats.length === 0) {
+        const c = doCtx.getContext('2d');
+        doCtx.width = doCtx.offsetWidth; doCtx.height = doCtx.offsetHeight;
+        c.fillStyle = '#50391A'; c.textAlign = 'center'; c.font = '13px Plus Jakarta Sans';
+        c.fillText('Sem despesas no mês', doCtx.width/2, doCtx.height/2);
+      } else {
+        const pallete = ['rgba(219,160,64,.8)','rgba(208,88,88,.8)','rgba(80,144,200,.8)','rgba(91,163,115,.8)','rgba(160,90,200,.8)','rgba(232,148,14,.8)'];
+        new Chart(doCtx, {
+          type:'doughnut',
+          data:{labels:cats, datasets:[{data:cats.map(c=>expByCat[c]), backgroundColor:pallete.slice(0,cats.length), borderWidth:0, hoverOffset:4}]},
+          options:{
+            responsive:true, maintainAspectRatio:false,
+            plugins:{
+              legend:{position:'right', labels:{color:'#8A6535', font:{size:11}, boxWidth:10, padding:10}},
+              tooltip:{callbacks:{label:ctx => ` ${R(ctx.parsed)}`}}
+            }
+          }
+        });
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════ INVENTORY ═══════════════════════════════════════
+
+function renderInventory(el, ta) {
+  ta.innerHTML = `<button class="btn btn-primary" onclick="openAddItem()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Novo Item
+  </button>`;
+
+  const cats = [...new Set(S.inventory.map(i => i.category))].sort();
+  const totalVal = S.inventory.reduce((a,i) => a + i.cost * i.qty, 0);
+
+  el.innerHTML = `
+    <div class="grid-3 mb14">
+      <div class="kpi"><div class="kpi-label">Total de Itens</div><div class="kpi-value">${S.inventory.length}</div></div>
+      <div class="kpi"><div class="kpi-label">Itens Críticos</div><div class="kpi-value ${lowStock().length>0?'warn':'pos'}">${lowStock().length}</div></div>
+      <div class="kpi"><div class="kpi-label">Valor Total do Estoque</div><div class="kpi-value">${R(totalVal)}</div></div>
+    </div>
+    <div class="card">
+      <div class="section-header">
+        <span class="section-title">${S.inventory.length} itens cadastrados</span>
+        <select id="inv-filter" onchange="renderInvTable()" style="background:var(--m-bg);border:1px solid var(--br);border-radius:var(--rs);color:var(--t2);padding:5px 10px;font-size:12px;font-family:inherit;cursor:pointer">
+          <option value="">Todas categorias</option>
+          ${cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="tbl-wrap" id="inv-table"></div>
+    </div>`;
+  renderInvTable();
+}
+
+function renderInvTable() {
+  const filter = document.getElementById('inv-filter')?.value || '';
+  const items = S.inventory.filter(i => !filter || i.category === filter);
+  const el = document.getElementById('inv-table');
+  if (!el) return;
+
+  if (items.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">Nenhum item encontrado</div></div>`;
+    return;
+  }
+
+  el.innerHTML = `<table>
+    <thead><tr>
+      <th>Item</th><th>Categoria</th><th>Quantidade</th><th>Status</th><th>Custo Unit.</th><th>Valor em Estoque</th><th></th>
+    </tr></thead>
+    <tbody>
+      ${items.map(i => {
+        const status = i.qty <= 0 ? 'err' : i.qty <= i.min ? 'warn' : 'ok';
+        const statusLabel = i.qty <= 0 ? 'Esgotado' : i.qty <= i.min ? 'Crítico' : 'OK';
+        const barColor = status==='ok' ? 'var(--ok)' : status==='warn' ? 'var(--warn)' : 'var(--err)';
+        const barPct = Math.min(100, Math.round((i.qty / Math.max(i.min * 2, 0.01)) * 100));
+        return `<tr>
+          <td><strong style="font-size:13.5px">${escHtml(i.name)}</strong></td>
+          <td><span class="tag tag-info">${escHtml(i.category)}</span></td>
+          <td>
+            <div class="qty-ctrl">
+              <button class="qty-btn" onclick="adjQty(${i.id},-1)">−</button>
+              <span style="min-width:55px;text-align:center;font-size:13px">${i.qty} ${escHtml(i.unit)}</span>
+              <button class="qty-btn" onclick="adjQty(${i.id},1)">+</button>
+            </div>
+          </td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="stock-bar"><div class="stock-fill" style="width:${barPct}%;background:${barColor}"></div></div>
+              <span class="tag tag-${status}">${statusLabel}</span>
+            </div>
+          </td>
+          <td style="color:var(--t2)">${R(i.cost)}</td>
+          <td style="font-weight:500">${R(i.cost * i.qty)}</td>
+          <td>
+            <button class="btn-icon" onclick="delItem(${i.id})" title="Remover item">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </button>
+          </td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>`;
+}
+
+function adjQty(id, delta) {
+  const item = S.inventory.find(i => i.id === id);
+  if (!item) return;
+  item.qty = Math.max(0, parseFloat((item.qty + delta).toFixed(2)));
+  save(); renderInvTable();
+}
+
+function delItem(id) {
+  const item = S.inventory.find(i => i.id === id);
+  if (!item) return;
+  openConfirm(`Remover <strong>${escHtml(item.name)}</strong> do inventário?`, () => {
+    S.inventory = S.inventory.filter(i => i.id !== id);
+    save(); render();
+  });
+}
+
+function openAddItem() {
+  const allCats = ['Proteínas','Grãos','Verduras','Legumes','Óleos','Temperos','Laticínios','Bebidas','Farináceos','Outros'];
+  const existCats = [...new Set(S.inventory.map(i => i.category))];
+  const cats = [...new Set([...existCats, ...allCats])].sort();
+
+  openModal('Novo Item de Inventário', `
+    <div class="form-row"><label>Nome do item *</label><input id="f-name" placeholder="Ex: Frango, Arroz, Tomate..."></div>
+    <div class="form-2col">
+      <div class="form-row"><label>Categoria *</label>
+        <select id="f-cat">${cats.map(c => `<option>${escHtml(c)}</option>`).join('')}</select>
+      </div>
+      <div class="form-row"><label>Unidade *</label>
+        <select id="f-unit">
+          <option>kg</option><option>g</option><option>L</option><option>ml</option>
+          <option>un</option><option>maço</option><option>cx</option><option>pct</option><option>dz</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-2col">
+      <div class="form-row"><label>Quantidade atual</label><input id="f-qty" type="number" min="0" step="0.5" value="0"></div>
+      <div class="form-row"><label>Estoque mínimo (alerta)</label><input id="f-min" type="number" min="0" step="0.5" value="5"></div>
+    </div>
+    <div class="form-row"><label>Custo unitário (R$)</label><input id="f-cost" type="number" min="0" step="0.01" placeholder="0,00"></div>
+  `, () => {
+    const name = document.getElementById('f-name').value.trim();
+    if (!name) { showFormError('Informe o nome do item'); return false; }
+    S.inventory.push({
+      id: S.nextId.inv++,
+      name, category: document.getElementById('f-cat').value,
+      qty: parseFloat(document.getElementById('f-qty').value) || 0,
+      unit: document.getElementById('f-unit').value,
+      min: parseFloat(document.getElementById('f-min').value) || 5,
+      cost: parseFloat(document.getElementById('f-cost').value) || 0,
+    });
+    save(); render(); return true;
+  });
+}
+
+// ═══════════════════════════════════════ FINANÇAS ═══════════════════════════════════════
+
+function renderFinancas(el, ta) {
+  ta.innerHTML = `<button class="btn btn-primary" onclick="openAddTx()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Nova Transação
+  </button>`;
+
+  const {rev, exp, profit} = monthTotals();
+  const pClass = profit >= 0 ? 'pos' : 'neg';
+
+  el.innerHTML = `
+    <div class="grid-3 mb14">
+      <div class="kpi"><div class="kpi-label">Receitas do Mês</div><div class="kpi-value pos">${R(rev)}</div><div class="kpi-sub">Março 2026</div></div>
+      <div class="kpi"><div class="kpi-label">Despesas do Mês</div><div class="kpi-value neg">${R(exp)}</div><div class="kpi-sub">Março 2026</div></div>
+      <div class="kpi"><div class="kpi-label">Resultado Mensal</div><div class="kpi-value ${pClass}">${R(profit)}</div><div class="kpi-sub">${profit>=0?'Lucro':'Prejuízo'}</div></div>
+    </div>
+    <div class="card">
+      <div class="section-header">
+        <span class="section-title">${S.transactions.length} transações registradas</span>
+        <div style="display:flex;gap:8px">
+          <select id="tx-type-f" onchange="renderTxTable()" style="background:var(--m-bg);border:1px solid var(--br);border-radius:var(--rs);color:var(--t2);padding:5px 10px;font-size:12px;font-family:inherit;cursor:pointer">
+            <option value="">Todos</option><option value="receita">Receitas</option><option value="despesa">Despesas</option>
+          </select>
+          <select id="tx-cat-f" onchange="renderTxTable()" style="background:var(--m-bg);border:1px solid var(--br);border-radius:var(--rs);color:var(--t2);padding:5px 10px;font-size:12px;font-family:inherit;cursor:pointer">
+            <option value="">Categorias</option>
+            ${[...new Set(S.transactions.map(t=>t.category))].sort().map(c=>`<option>${escHtml(c)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="tbl-wrap" id="tx-table"></div>
+    </div>`;
+  renderTxTable();
+}
+
+function renderTxTable() {
+  const typeF = document.getElementById('tx-type-f')?.value || '';
+  const catF = document.getElementById('tx-cat-f')?.value || '';
+  const txs = [...S.transactions]
+    .filter(t => (!typeF || t.type===typeF) && (!catF || t.category===catF))
+    .sort((a,b) => b.date.localeCompare(a.date));
+  const el = document.getElementById('tx-table');
+  if (!el) return;
+
+  if (txs.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">💸</div><div class="empty-text">Nenhuma transação encontrada</div></div>`;
+    return;
+  }
+
+  el.innerHTML = `<table>
+    <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th style="text-align:right">Valor</th><th></th></tr></thead>
+    <tbody>
+      ${txs.map(t => `<tr>
+        <td style="color:var(--t2);font-size:13px">${fmtDate(t.date)}</td>
+        <td><strong>${escHtml(t.desc)}</strong></td>
+        <td><span class="tag tag-info">${escHtml(t.category)}</span></td>
+        <td><span class="tag tag-${t.type==='receita'?'ok':'err'}">${t.type==='receita'?'Receita':'Despesa'}</span></td>
+        <td style="text-align:right" class="${t.type==='receita'?'amt-pos':'amt-neg'}">
+          <strong>${t.type==='receita'?'+':'-'}${R(t.amount)}</strong>
+        </td>
+        <td>
+          <button class="btn-icon" onclick="delTx(${t.id})" title="Excluir transação">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
+        </td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+function delTx(id) {
+  const tx = S.transactions.find(t => t.id === id);
+  if (!tx) return;
+  openConfirm(`Excluir a transação <strong>${escHtml(tx.desc)}</strong>?`, () => {
+    S.transactions = S.transactions.filter(t => t.id !== id);
+    save(); render();
+  });
+}
+
+const TX_CATS = ['Vendas','Delivery','Insumos','Aluguel','Pessoal','Energia','Água','Gás','Marketing','Manutenção','Equipamentos','Outros'];
+
+function openAddTx(defaults={}) {
+  openModal('Nova Transação', `
+    <div class="form-row"><label>Tipo *</label>
+      <select id="f-type">
+        <option value="receita" ${defaults.type==='receita'?'selected':''}>📈 Receita</option>
+        <option value="despesa" ${defaults.type==='despesa'?'selected':''}>📉 Despesa</option>
+      </select>
+    </div>
+    <div class="form-row"><label>Descrição *</label>
+      <input id="f-desc" placeholder="Descreva a transação..." value="${escHtml(defaults.desc||'')}">
+    </div>
+    <div class="form-2col">
+      <div class="form-row"><label>Categoria *</label>
+        <select id="f-tcat">${TX_CATS.map(c=>`<option ${defaults.category===c?'selected':''}>${escHtml(c)}</option>`).join('')}</select>
+      </div>
+      <div class="form-row"><label>Data *</label>
+        <input id="f-date" type="date" value="${defaults.date || TODAY}">
+      </div>
+    </div>
+    <div class="form-row"><label>Valor (R$) *</label>
+      <input id="f-amt" type="number" min="0.01" step="0.01" placeholder="0,00" value="${defaults.amount||''}">
+    </div>
+  `, () => {
+    const desc = document.getElementById('f-desc').value.trim();
+    const amt = parseFloat(document.getElementById('f-amt').value);
+    if (!desc || !amt || amt <= 0) { showFormError('Preencha todos os campos corretamente'); return false; }
+    S.transactions.push({
+      id: S.nextId.tx++,
+      date: document.getElementById('f-date').value,
+      type: document.getElementById('f-type').value,
+      category: document.getElementById('f-tcat').value,
+      desc, amount: parseFloat(amt.toFixed(2))
+    });
+    save(); render(); return true;
+  });
+}
+
+// ═══════════════════════════════════════ PDV ═══════════════════════════════════════
+
+function renderVendas(el, ta) {
+  S.cart = S.cart || {};
+  ta.innerHTML = '';
+
+  const cartItems = Object.entries(S.cart).map(([id,qty]) => {
+    const item = S.menu.find(m => m.id === parseInt(id));
+    return item ? {...item, qty} : null;
+  }).filter(Boolean);
+  const total = cartItems.reduce((a,i) => a + i.price * i.qty, 0);
+
+  const cats = [...new Set(S.menu.map(m => m.category))];
+
+  el.innerHTML = `
+    <div class="grid-2" id="pdv-wrap" style="align-items:start">
+      <div>
+        ${cats.map(cat => `
+          <div class="card mb14">
+            <div class="section-header" style="margin-bottom:12px"><span class="section-title">${escHtml(cat)}</span></div>
+            <div class="menu-grid">
+              ${S.menu.filter(m => m.category===cat).map(m => `
+                <div class="menu-card ${S.cart[m.id]?'selected':''}" onclick="addToCart(${m.id})">
+                  <div class="mc-cat">${escHtml(m.category)}</div>
+                  <div class="mc-name">${escHtml(m.name)}</div>
+                  <div class="mc-price">${R(m.price)}</div>
+                  ${S.cart[m.id] ? `<div style="margin-top:6px;font-size:11px;color:var(--acc);font-weight:600">${S.cart[m.id]}x no pedido</div>` : ''}
+                </div>`).join('')}
+            </div>
+          </div>`).join('')}
+      </div>
+
+      <div id="pdv-cart" style="position:sticky;top:0">
+        <div class="card">
+          <div class="section-header"><span class="section-title">Pedido Atual</span></div>
+          ${cartItems.length === 0
+            ? `<div class="empty" style="padding:30px 20px"><div class="empty-icon">🛒</div><div class="empty-text">Toque nos itens do cardápio para adicionar ao pedido</div></div>`
+            : `<div style="margin-bottom:16px">
+                ${cartItems.map(i=>`
+                  <div class="order-item">
+                    <div class="qty-ctrl">
+                      <button class="qty-btn" onclick="cartChange(${i.id},-1)">−</button>
+                      <span style="min-width:22px;text-align:center;font-size:13px;font-weight:600">${i.qty}</span>
+                      <button class="qty-btn" onclick="cartChange(${i.id},1)">+</button>
+                    </div>
+                    <div class="order-name">${escHtml(i.name)}</div>
+                    <div class="order-price">${R(i.price * i.qty)}</div>
+                  </div>`).join('')}
+              </div>
+              <div style="border-top:1px solid var(--br);padding-top:14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center">
+                <span style="font-family:'Fraunces',serif;font-size:15px;color:var(--t2)">Total do Pedido</span>
+                <span style="font-family:'Fraunces',serif;font-size:22px;font-weight:600;color:var(--acc)">${R(total)}</span>
+              </div>`
+          }
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost" style="flex:1" onclick="clearCart()">Limpar</button>
+            <button class="btn btn-primary" style="flex:2" onclick="finalizeSale()" ${cartItems.length===0?'disabled':''}>
+              ✓ Finalizar Venda
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function addToCart(id) {
+  S.cart = S.cart || {};
+  S.cart[id] = (S.cart[id] || 0) + 1;
+  renderVendas(document.getElementById('main-content'), document.getElementById('topbar-action'));
+}
+
+function cartChange(id, delta) {
+  S.cart[id] = (S.cart[id] || 0) + delta;
+  if (S.cart[id] <= 0) delete S.cart[id];
+  renderVendas(document.getElementById('main-content'), document.getElementById('topbar-action'));
+}
+
+function clearCart() {
+  S.cart = {};
+  renderVendas(document.getElementById('main-content'), document.getElementById('topbar-action'));
+}
+
+function finalizeSale() {
+  const cartItems = Object.entries(S.cart).map(([id,qty]) => {
+    const item = S.menu.find(m => m.id === parseInt(id));
+    return item ? {...item, qty} : null;
+  }).filter(Boolean);
+  if (cartItems.length === 0) return;
+
+  const total = cartItems.reduce((a,i) => a + i.price * i.qty, 0);
+  const names = cartItems.map(i => i.name).join(', ');
+  const desc = `Venda: ${names.length > 60 ? names.substring(0,57)+'...' : names}`;
+
+  S.transactions.push({
+    id: S.nextId.tx++, date: TODAY,
+    type: 'receita', category: 'Vendas',
+    desc, amount: parseFloat(total.toFixed(2))
+  });
+  S.cart = {}; save();
+
+  openModal('Venda Finalizada!', `
+    <div style="text-align:center;padding:16px 0">
+      <div style="width:60px;height:60px;border-radius:50%;background:var(--ok-bg);border:1px solid rgba(91,163,115,.3);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div style="font-family:'Fraunces',serif;font-size:28px;color:var(--ok);margin-bottom:6px">${R(total)}</div>
+      <div style="color:var(--t2);font-size:13px">Venda registrada com sucesso</div>
+      <div style="color:var(--t3);font-size:12px;margin-top:6px">${cartItems.length} item(ns) · ${fmtDate(TODAY)}</div>
+    </div>
+  `, () => { navigate('financas'); return true; }, 'Ver Finanças', 'Novo Pedido');
+}
+
+// ═══════════════════════════════════════ CARDÁPIO ═══════════════════════════════════════
+
+function renderCardapio(el, ta) {
+  ta.innerHTML = `<button class="btn btn-primary" onclick="openAddMenuItem()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Novo Item
+  </button>`;
+
+  const cats = [...new Set(S.menu.map(m => m.category))];
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="section-header">
+        <span class="section-title">${S.menu.length} itens no cardápio</span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Item</th><th>Categoria</th><th>Preço de Venda</th><th></th></tr></thead>
+          <tbody>
+            ${S.menu.map(m => `<tr>
+              <td><strong>${escHtml(m.name)}</strong></td>
+              <td><span class="tag tag-info">${escHtml(m.category)}</span></td>
+              <td class="amt-pos" style="font-weight:600">${R(m.price)}</td>
+              <td>
+                <button class="btn-icon" onclick="delMenuItem(${m.id})" title="Remover">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                </button>
+              </td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function delMenuItem(id) {
+  const item = S.menu.find(m => m.id === id);
+  if (!item) return;
+  openConfirm(`Remover <strong>${escHtml(item.name)}</strong> do cardápio?`, () => {
+    S.menu = S.menu.filter(m => m.id !== id);
+    save(); render();
+  });
+}
+
+function openAddMenuItem() {
+  const cats = ['Pratos','Saladas','Bebidas','Sobremesas','Entradas','Acompanhamentos'];
+  openModal('Novo Item do Cardápio', `
+    <div class="form-row"><label>Nome do prato/item *</label><input id="f-mname" placeholder="Ex: Frango Grelhado..."></div>
+    <div class="form-2col">
+      <div class="form-row"><label>Categoria *</label>
+        <select id="f-mcat">${cats.map(c=>`<option>${c}</option>`).join('')}</select>
+      </div>
+      <div class="form-row"><label>Preço de venda (R$) *</label>
+        <input id="f-mprice" type="number" min="0.01" step="0.01" placeholder="0,00">
+      </div>
+    </div>
+  `, () => {
+    const name = document.getElementById('f-mname').value.trim();
+    const price = parseFloat(document.getElementById('f-mprice').value);
+    if (!name || !price || price <= 0) { showFormError('Preencha todos os campos corretamente'); return false; }
+    S.menu.push({id: S.nextId.menu++, name, category: document.getElementById('f-mcat').value, price});
+    save(); render(); return true;
+  });
+}
+
+// ═══════════════════════════════════════ MODAL ═══════════════════════════════════════
+
+function showFormError(msg) {
+  const existing = document.getElementById('form-err');
+  if (existing) existing.remove();
+  const el = document.createElement('div');
+  el.id = 'form-err';
+  el.style.cssText = 'background:var(--err-bg);border:1px solid rgba(208,88,88,.25);border-radius:var(--rs);padding:9px 13px;font-size:12.5px;color:var(--err);margin-bottom:12px';
+  el.textContent = msg;
+  const body = document.querySelector('.modal-body');
+  if (body) body.insertBefore(el, body.firstChild);
+}
+
+function openConfirm(msg, onYes) {
+  document.getElementById('modal-box').innerHTML = `
+    <div class="modal-head">
+      <h3>Confirmar exclusão</h3>
+      <button class="btn-icon" onclick="closeModal()" style="border:none;background:transparent">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div style="width:40px;height:40px;border-radius:50%;background:var(--err-bg);border:1px solid rgba(208,88,88,.25);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--err)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        </div>
+        <div>
+          <p style="font-size:14px;margin-bottom:5px">${msg}</p>
+          <p style="font-size:12px;color:var(--t3)">Esta ação não pode ser desfeita.</p>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn" style="background:var(--err);color:#fff" id="modal-confirm-ok">Excluir</button>
+    </div>`;
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('modal-confirm-ok').onclick = () => { closeModal(); onYes(); };
+}
+
+function openModal(title, body, onConfirm, confirmLabel='Salvar', cancelLabel='Cancelar') {
+  document.getElementById('modal-box').innerHTML = `
+    <div class="modal-head">
+      <h3>${title}</h3>
+      <button class="btn-icon" onclick="closeModal()" style="border:none;background:transparent">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">${body}</div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal()">${cancelLabel}</button>
+      <button class="btn btn-primary" id="modal-ok">${confirmLabel}</button>
+    </div>`;
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('modal-ok').onclick = () => { if (onConfirm() !== false) closeModal(); };
+}
+
+function overlayClick(e) { if (e.target === document.getElementById('overlay')) closeModal(); }
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+
+// ═══════════════════════════════════════ INIT ═══════════════════════════════════════
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+load();
+navigate('dashboard');
+</script>
+</body>
+</html>
